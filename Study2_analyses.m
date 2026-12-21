@@ -89,3 +89,6 @@ healthG  =           (data1.mean(index:index+51) + data2.mean(index:index+51) + 
 
 % Is it still a greater weight on taste and not health?
 [~,pval,~,tstat] = ttest(abs(tasteC),abs(tasteG))%8.0782, 1.0965e-10  
+
+[~,pval,~,tstat] = ttest(abs(healthC),abs(healthG))%0.1604, 0.8732
+
