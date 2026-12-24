@@ -1,7 +1,7 @@
 %% 3.2.1. Control trials show a bias for color images
 sanityCheck_data = readtable('ChoiceStudy_SanityCheck.csv');
-sanityCheck_dataset = dataset(sanityCheck_data.selectedLeft,sanityCheck_data.diffVal,sanityCheck_data.colorPlacement,sanityCheck_data.SubNum);
-sanityCheck_dataset.Properties.VarNames = {'selectedLeft','diffVal','colorPlacement','subNum'};
+sanityCheck_dataset = dataset(sanityCheck_data.selectedLeft,sanityCheck_data.diffVal,sanityCheck_data.colorPlacement,sanityCheck_data.SubNum,sanityCheck_data.Gender);
+sanityCheck_dataset.Properties.VarNames = {'selectedLeft','diffVal','colorPlacement','subNum','gender'};
 glme = fitglme(sanityCheck_dataset,'selectedLeft ~ diffVal*colorPlacement+ (diffVal*colorPlacement|subNum)','Distribution','binomial','link','logit')
 % Fixed effects coefficients (95% CIs):
 %     Name                            Estimate      SE          tStat       DF      pValue        Lower        Upper   
@@ -12,8 +12,8 @@ glme = fitglme(sanityCheck_dataset,'selectedLeft ~ diffVal*colorPlacement+ (diff
 
 %% 3.2.2. Removing color changes choices in a preference dependent manner
 full_data = readtable('ChoiceStudy_Full.csv');
-full_dataset = dataset(full_data.SelectedColor,full_data.SharedLiking,full_data.SubNum);
-full_dataset.Properties.VarNames = {'selectedColor','sharedLiking','subNum'};
+full_dataset = dataset(full_data.SelectedColor,full_data.SharedLiking,full_data.SubNum,full_data.Gender);
+full_dataset.Properties.VarNames = {'selectedColor','sharedLiking','subNum','gender'};
 glme = fitglme(full_dataset,'selectedColor ~ sharedLiking + (sharedLiking |subNum)','Distribution','binomial','link','logit')
 % Fixed effects coefficients (95% CIs):
  %   Name                  Estimate    SE          tStat      DF       pValue        Lower       Upper    
@@ -92,3 +92,119 @@ healthG  =           (data1.mean(index:index+51) + data2.mean(index:index+51) + 
 
 [~,pval,~,tstat] = ttest(abs(healthC),abs(healthG))%0.1604, 0.8732
 
+%% Exploratory analyses by gender
+% Renamed variables so Male = -1, Female = 1. Removed other gender identities due to
+% low n. 
+sanityCheck_dataset.gender(sanityCheck_dataset.gender==1)=-1;
+sanityCheck_dataset.gender(sanityCheck_dataset.gender==2)=1;
+sanityCheck_dataset(find(sanityCheck_dataset.gender>2),:) = [];
+full_dataset.gender(full_dataset.gender==1)=-1;
+full_dataset.gender(full_dataset.gender==2)=1;
+full_dataset(find(full_dataset.gender>2),:) = [];
+
+TasteHealthBetas_bySubject_data.Gender(TasteHealthBetas_bySubject_data.Gender==1)=-1;
+TasteHealthBetas_bySubject_data.Gender(TasteHealthBetas_bySubject_data.Gender==2)=1;
+mIdx = find(TasteHealthBetas_bySubject_data.Gender==-1);
+fIdx = find(TasteHealthBetas_bySubject_data.Gender==1);
+
+
+glme = fitglme(sanityCheck_dataset,'selectedLeft ~ gender*diffVal*colorPlacement+ (diffVal*colorPlacement|subNum)','Distribution','binomial','link','logit')
+%     Name                                   Estimate      SE          tStat        DF      pValue        Lower       Upper   
+%     '(Intercept)'                          -0.0082366     0.09079    -0.090721    3906       0.92772    -0.18624     0.16976
+%     'diffVal'                                 0.76862    0.072391       10.618    3906    5.5589e-26      0.6267     0.91055
+%     'colorPlacement'                          0.30672     0.13434       2.2831    3906      0.022475    0.043336     0.57011
+%     'gender'                                 0.055966     0.09079      0.61643    3906       0.53765    -0.12203     0.23397
+%     'diffVal:colorPlacement'               -0.0042538     0.05866    -0.072515    3906        0.9422    -0.11926     0.11075
+%     'diffVal:gender'                        -0.065872    0.072391     -0.90995    3906       0.36291     -0.2078    0.076056
+%     'colorPlacement:gender'                  -0.13171     0.13434     -0.98043    3906       0.32694     -0.3951     0.13167
+%     'diffVal:colorPlacement:gender'        -0.0036299     0.05866    -0.061881    3906       0.95066    -0.11864     0.11138
+%     
+glme = fitglme(full_dataset,'selectedColor ~ gender*sharedLiking + (sharedLiking |subNum)','Distribution','binomial','link','logit')
+%     Name                         Estimate      SE          tStat       DF       pValue        Lower        Upper    
+%     '(Intercept)'                  -0.12804    0.041937      -3.053    14472     0.0022695     -0.21024    -0.045833
+%     'sharedLiking'                 0.071617    0.013209      5.4219    14472    5.9921e-08     0.045726     0.097508
+%     'gender'                       0.021422    0.041937     0.51081    14472       0.60949     -0.06078      0.10362
+%     'sharedLiking:gender'        -0.0069078    0.013209    -0.52297    14472         0.601    -0.032799     0.018983
+
+
+[~,pval,~,tstat] = ttest2( ...
+    abs(TasteHealthBetas_bySubject_data.beta_tasteColor(mIdx)) - abs(TasteHealthBetas_bySubject_data.beta_tasteGrey(mIdx)), ...
+    abs(TasteHealthBetas_bySubject_data.beta_tasteColor(fIdx)) - abs(TasteHealthBetas_bySubject_data.beta_tasteGrey(fIdx)))
+
+% pval =
+% 
+%     0.7589
+% 
+% 
+% tstat = 
+% 
+%   struct with fields:
+% 
+%     tstat: 0.3087
+%        df: 47
+%        sd: 0.0866
+
+[~,pval,~,tstat] = ttest2( ...
+    abs(TasteHealthBetas_bySubject_data.beta_healthColor(mIdx)) - abs(TasteHealthBetas_bySubject_data.beta_healthGrey(mIdx)), ...
+    abs(TasteHealthBetas_bySubject_data.beta_healthColor(fIdx)) - abs(TasteHealthBetas_bySubject_data.beta_healthGrey(fIdx)))
+
+% pval =
+% 
+%     0.5516
+% 
+% 
+% tstat = 
+% 
+%   struct with fields:
+% 
+%     tstat: 0.5997
+%        df: 47
+%        sd: 0.0901
+
+
+[~,pval,~,tstat] = ttest2(z(mIdx),z(fIdx))
+% pval =
+% 
+%     0.0972
+% 
+% 
+% tstat = 
+% 
+%   struct with fields:
+% 
+%     tstat: -1.6925
+%        df: 47
+%        sd: 0.0063
+%        
+% Is it still a greater weight on taste and not health?
+[~,pval,~,tstat] = ttest2((abs(tasteC(mIdx))-abs(tasteG(mIdx))), ...
+    (abs(tasteC(fIdx))-abs(tasteG(fIdx))))%
+% 
+% pval =
+% 
+%     0.8717
+% 
+% 
+% tstat = 
+% 
+%   struct with fields:
+% 
+%     tstat: 0.1624
+%        df: 47
+%        sd: 0.0442
+
+[~,pval,~,tstat] = ttest2((abs(healthC(mIdx))-abs(healthG(mIdx))), ...
+    (abs(healthC(fIdx))-abs(healthG(fIdx))))
+
+% pval =
+% 
+%     0.0929
+% 
+% 
+% tstat = 
+% 
+%   struct with fields:
+% 
+%     tstat: 1.7154
+%        df: 47
+%        sd: 0.0279
